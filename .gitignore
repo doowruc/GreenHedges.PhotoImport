@@ -1,0 +1,5 @@
+notes/
+deploy/local.env
+bin/
+obj/
+.DS_Store
