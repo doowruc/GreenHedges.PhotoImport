@@ -1,0 +1,50 @@
+# GreenHedges.PhotoImport
+
+A Mac tool for bringing new photos and videos into a library kept as folders on file shares, in the spirit of
+Picasa's old import: plug in a phone, a camera card or a folder, and get only what the library doesn't already have,
+with screenshots and the like set aside, renamed and dated from when each was taken
+(`yyyymmdd-hhmmss-<model>-(<original name>).<ext>`), and each iPhone Live Photo's video kept beside its picture. Filing
+into the library stays a job for a person, in Finder.
+
+**Status:** planning done, nothing working yet. The design and the order of work: [PLAN.md](PLAN.md).
+
+## Commands (planned)
+
+| Command | Does |
+|---|---|
+| `photo-import index` | Lists the library's shares and updates its index of what's there (hashes, original names, dates) |
+| `photo-import pull <source>` | Copies what the library doesn't have into staging; no camera make or model → `NoCamera/` |
+| `photo-import shift <±hours>` | Shifts a batch's dates, for a camera clock left on the wrong time zone |
+| `photo-import rename` | Renames and re-dates staged files from their date taken |
+| `photo-import pair` | Keeps each Live Photo's video beside its picture |
+
+It only ever reads the library's shares; staging is the only place it writes.
+
+## Needs
+
+- macOS, the .NET 10 SDK (pinned in `global.json`) and [ExifTool](https://exiftool.org/) (`brew install exiftool`).
+- The library's shares mounted over SMB.
+- Your settings: copy `deploy/local.env.example` to `deploy/local.env` (git-ignored) and fill it in.
+
+## Build and test
+
+```bash
+dotnet build   # warnings are errors (Directory.Build.props)
+dotnet test
+dotnet run --project src/GreenHedges.PhotoImport -- help
+```
+
+Package versions are in `Directory.Packages.props` (central package management). CI (`.github/workflows/ci.yml`)
+builds and tests every pull request and `main`.
+
+## Contributing
+
+- Never commit to `main`: one branch and pull request per change, merged with a merge commit only on green CI, then
+  the branch deleted. A local guard blocks pushes to `main` and force pushes; turn it on once per clone with
+  `git config core.hooksPath .githooks` (one-off override: `ALLOW_PROTECTED_PUSH=1 git push …`).
+- This repository is public. No personal photos, share or host names, paths or other personal details in files,
+  commits, pull requests or issues; tests make their own sample files.
+
+## Licence
+
+[MIT](LICENSE)

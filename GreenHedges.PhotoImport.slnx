@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GreenHedges.PhotoImport/GreenHedges.PhotoImport.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GreenHedges.PhotoImport.Tests/GreenHedges.PhotoImport.Tests.csproj" />
+  </Folder>
+</Solution>

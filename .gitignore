@@ -1,5 +1,22 @@
-notes/
-deploy/local.env
+# Build output
 bin/
 obj/
+artifacts/
+TestResults/
+*.user
+
+# IDEs and the Mac
+.vs/
+.idea/
+.vscode/
 .DS_Store
+
+# Private notes repository (GreenHedges.PhotoImport.Notes), cloned here
+notes/
+
+# Personal settings and anything photo-like: never in this public repository
+deploy/local.env
+*.env
+*.db
+*.sqlite
+*.log
