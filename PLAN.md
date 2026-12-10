@@ -84,17 +84,28 @@ Left out of the index and of sources: sidecars and system files (`.xmp`, `.aae`,
 
 ## Rename and dates in detail
 
-As in the old batch files and scripts, with exiftool:
+`rename` and `shift` change files in staging only (paths elsewhere are refused). `rename` works on all of staging
+but `NoCamera/` unless given paths; `shift` needs paths, since staging can hold several cameras and only one is wrong.
 
-- **Photos:** name from `DateTimeOriginal` and `Model`; `FileModifyDate` and `FileCreateDate` from `DateTimeOriginal`.
-- **Videos:** name and dates from QuickTime `Keys:CreationDate` (which carries its time zone) and `Keys:Model`, with
-  fallbacks to `QuickTime:CreateDate` (UTC) for cameras that don't write the Keys tags.
-- **Time shifts:** `AllDates` for photos; `QuickTime:AllDates` (with `-api QuickTimeUTC`) and the Keys date for
-  videos; `OffsetTime*` left alone unless asked.
-- **No date taken:** left unrenamed, in `NoDate/`, reported.
-- **Name clashes** (two files in the same second with the same original name): the second gets a `-1` suffix and is
-  reported.
-- **Formats** to handle: JPEG, HEIC, Panasonic RW2, Nikon NEF and other RAW, MOV, MP4, MTS.
+- **Name:** `yyyymmdd-hhmmss-<model>-(<original name>).<ext>`, the extension as it was. The model is `Model`, or
+  `Make` without one; `/`, `:` and `\` become `-`. A file already named this way keeps its original name, so `rename`
+  can run again (after a shift, say).
+- **Date taken, photos:** `DateTimeOriginal`.
+- **Date taken, videos:** `Keys:CreationDate` (iPhones: local time), then `QuickTime:CreateDate` (cameras write local
+  time; phones without the Keys date write UTC, so their names come out in UTC), then `DateTimeOriginal`. The
+  QuickTime dates come first because they're the ones a shift can change: exiftool can't write the EXIF block
+  Panasonic puts in its MP4s, and silently leaves it.
+- **File dates:** last-write and created set to the date taken (as local time on the Mac).
+- **Time shifts** (`shift ±h[:mm]`, up to 48 hours): `AllDates` for photos (EXIF `DateTimeOriginal`, `CreateDate`,
+  `ModifyDate`); `QuickTime:Time:All` for videos (the QuickTime and track dates and the iPhone's Keys date). Tested
+  on real HEIC, JPEG, MOV and MP4: GPS times (UTC) and `OffsetTime*` are left alone, as they should be. Cameras'
+  unset `0000:00:00` dates can't be shifted, and exiftool's warning about them is dropped.
+- **No date taken:** moved to `NoDate/`, unrenamed, reported.
+- **No camera make or model** (outside `NoCamera/`): left unrenamed, reported.
+- **Name clashes** (same second, same original name, same model): the second file is left as it was and reported,
+  for a look; a suffix would break the pattern.
+- **Formats:** tested on JPEG, HEIC, MOV and MP4 (real files) and RW2 (shift only). exiftool can't write MTS or
+  AVI, so a shift reports them as not shifted; whether their dates read well enough to rename is untested.
 
 ## Live Photos
 
@@ -130,6 +141,6 @@ which survives renaming and `IMG_9999` wrapping, and falls back to the original 
 2. The index and the three matching rules, with a test of rule 2 on real HEIC and MOV files. Done: `index`, and
    `check <folder>`, which reports what's already there without copying anything.
 3. `pull` from a folder, with triage. Done: staging is `STAGING` in the settings (default `~/Pictures/Process`).
-4. `rename` and `shift`.
+4. `rename` and `shift`. Done.
 5. `pair` (Live Photos).
 6. The whole sequence as one command; first real import alongside the old scripts to compare.

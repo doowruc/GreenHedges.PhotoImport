@@ -54,8 +54,6 @@ public sealed class CliTests : IDisposable
     }
 
     [Theory]
-    [InlineData("shift")]
-    [InlineData("rename")]
     [InlineData("pair")]
     public void Planned_commands_say_they_are_not_built_yet(string command)
     {
