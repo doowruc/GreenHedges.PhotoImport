@@ -53,16 +53,6 @@ public sealed class CliTests : IDisposable
         Assert.Equal(1, Run(null, args).ExitCode);
     }
 
-    [Theory]
-    [InlineData("pair")]
-    public void Planned_commands_say_they_are_not_built_yet(string command)
-    {
-        var (exitCode, _, error) = Run(null, command);
-
-        Assert.Equal(2, exitCode);
-        Assert.Contains("not built yet", error);
-    }
-
     [Fact]
     public void Missing_settings_are_reported()
     {

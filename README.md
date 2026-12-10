@@ -6,7 +6,8 @@ with screenshots and the like set aside, renamed and dated from when each was ta
 (`yyyymmdd-hhmmss-<model>-(<original name>).<ext>`), and each iPhone Live Photo's video kept beside its picture. Filing
 into the library stays a job for a person, in Finder.
 
-**Status:** everything but Live Photo pairing works (`index`, `check`, `pull`, `shift`, `rename`). The design and the order of
+**Status:** every command works (`index`, `check`, `pull`, `shift`, `rename`, `pair`); one command for the usual
+sequence is next. The design and the order of
 work: [PLAN.md](PLAN.md).
 
 ## Commands
@@ -18,12 +19,7 @@ work: [PLAN.md](PLAN.md).
 | `photo-import pull <folder>` | Copies what the library doesn't have into staging; no camera make or model → `NoCamera/`, probably in the library → `Probably/` |
 | `photo-import shift <±h[:mm]> <path...>` | Shifts the date taken of staged files or folders, for a camera clock left on the wrong time zone |
 | `photo-import rename [path...]` | Renames staged files to `yyyymmdd-hhmmss-model-(original).ext` and sets their file dates to the date taken |
-
-Planned:
-
-| Command | Does |
-|---|---|
-| `photo-import pair` | Keeps each Live Photo's video beside its picture |
+| `photo-import pair [path...]` | Keeps each Live Photo's video beside its picture and moves videos of their own to `Videos/` |
 
 It only ever reads the library's shares; staging is the only place it writes.
 

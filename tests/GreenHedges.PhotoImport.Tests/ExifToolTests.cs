@@ -36,6 +36,15 @@ public sealed class ExifToolTests : IDisposable
     }
 
     [Fact]
+    public void Reads_a_videos_Live_Photo_content_identifier()
+    {
+        var path = _folder.Mp4("IMG_0001.MOV", "-Keys:ContentIdentifier=4D4457C1-6F4E-4EAC-A48B-7C11774D057A");
+
+        Assert.Equal("4D4457C1-6F4E-4EAC-A48B-7C11774D057A",
+            new ExifTool("exiftool").Read([path])[path].ContentIdentifier);
+    }
+
+    [Fact]
     public void A_file_without_tags_has_no_camera_or_date()
     {
         var path = _folder.Jpeg("Screenshot.jpg");

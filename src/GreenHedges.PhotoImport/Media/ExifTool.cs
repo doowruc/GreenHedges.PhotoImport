@@ -7,7 +7,15 @@ using System.Text.RegularExpressions;
 namespace GreenHedges.PhotoImport.Media;
 
 /// <summary>What exiftool says about a source file. <see cref="Taken"/> is as the camera recorded it (local time).</summary>
-internal sealed record SourceMetadata(string Path, string? Make, string? Model, DateTime? Taken)
+/// <param name="ContentIdentifier">
+/// Apple's identifier shared by a Live Photo's picture (in its maker notes) and its video (a Keys tag).
+/// </param>
+internal sealed record SourceMetadata(
+    string Path,
+    string? Make,
+    string? Model,
+    DateTime? Taken,
+    string? ContentIdentifier = null)
 {
     public bool HasCamera => !string.IsNullOrWhiteSpace(Make) || !string.IsNullOrWhiteSpace(Model);
 }
@@ -26,7 +34,7 @@ internal sealed partial class ExifTool(string command)
         new(Environment.GetEnvironmentVariable("EXIFTOOL") is { Length: > 0 } command ? command : "exiftool");
 
     /// <summary>
-    /// The make, model and date taken of each file, keyed by path. Reads only.
+    /// The make, model, date taken and Live Photo content identifier of each file, keyed by path. Reads only.
     /// </summary>
     /// <remarks>
     /// <para>The date taken, for photos: <c>DateTimeOriginal</c>. For videos: <c>Keys:CreationDate</c> (iPhones,
@@ -46,7 +54,8 @@ internal sealed partial class ExifTool(string command)
 
         var (exitCode, output, errors) = Run(
             ["-json", "-quiet", "-quiet", "-dateFormat", "%Y-%m-%dT%H:%M:%S",
-             "-Make", "-Model", "-DateTimeOriginal", "-Keys:CreationDate", "-QuickTime:CreateDate"],
+             "-Make", "-Model", "-DateTimeOriginal", "-Keys:CreationDate", "-QuickTime:CreateDate",
+             "-ContentIdentifier"],
             paths);
 
         // exiftool exits 1 when some files couldn't be read but still reports the rest.
@@ -64,7 +73,8 @@ internal sealed partial class ExifTool(string command)
             var keys = Date(file, "CreationDate");
             var quickTime = Date(file, "CreateDate");
             var taken = MediaFiles.IsVideo(path) ? keys ?? quickTime ?? original : original ?? keys ?? quickTime;
-            result[path] = new SourceMetadata(path, Text(file, "Make"), Text(file, "Model"), taken);
+            result[path] = new SourceMetadata(path, Text(file, "Make"), Text(file, "Model"), taken,
+                Text(file, "ContentIdentifier"));
         }
 
         return result;
