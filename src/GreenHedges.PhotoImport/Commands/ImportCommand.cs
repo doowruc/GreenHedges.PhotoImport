@@ -20,17 +20,31 @@ internal static class ImportCommand
             return 1;
         }
 
-        if (shift is not null && sources.Count > 1)
-        {
-            error.WriteLine("--shift is for one folder at a time: each camera's clock is wrong in its own way.");
-            return 1;
-        }
-
-        var missing = sources.Where(s => !Directory.Exists(s)).ToList();
+        var missing = sources.Where(s => !Directory.Exists(s) && !File.Exists(s)).ToList();
 
         if (missing.Count > 0)
         {
             missing.ForEach(m => error.WriteLine($"{m} isn't there."));
+            return 1;
+        }
+
+        // A glob such as ~/Pictures/Import/* picks up files beside the folders (old scripts, notes): leave them.
+        foreach (var file in sources.Where(File.Exists))
+        {
+            output.WriteLine($"{file} isn't a folder: left out.");
+        }
+
+        sources = sources.Where(Directory.Exists).ToList();
+
+        if (sources.Count == 0)
+        {
+            error.WriteLine("No folders to import from.");
+            return 1;
+        }
+
+        if (shift is not null && sources.Count > 1)
+        {
+            error.WriteLine("--shift is for one folder at a time: each camera's clock is wrong in its own way.");
             return 1;
         }
 

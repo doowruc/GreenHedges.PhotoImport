@@ -10,7 +10,7 @@ into the library stays a job for a person, in Finder.
 
 ```bash
 photo-import import ~/Pictures/Import/<source>               # index, pull, rename, pair
-photo-import import ~/Pictures/Import/*                      # several folders: indexed once, pulled in turn
+photo-import import ~/Pictures/Import/*                      # several folders: indexed once, pulled in turn (files left out)
 photo-import import ~/Pictures/Import/<source> --shift -1    # one folder, shifting what was copied by an hour first
 ```
 

@@ -14,7 +14,7 @@ internal static class CheckCommand
     {
         if (!Directory.Exists(folder))
         {
-            error.WriteLine($"{folder} isn't there.");
+            error.WriteLine(File.Exists(folder) ? $"{folder} isn't a folder." : $"{folder} isn't there.");
             return 1;
         }
 

@@ -29,7 +29,7 @@ internal static class PullCommand
     {
         if (!Directory.Exists(source))
         {
-            error.WriteLine($"{source} isn't there.");
+            error.WriteLine(File.Exists(source) ? $"{source} isn't a folder." : $"{source} isn't there.");
             return 1;
         }
 
