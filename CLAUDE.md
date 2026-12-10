@@ -22,7 +22,8 @@ dotnet test    # all must pass
 
 - The tool must never write to, rename in or delete from the library's shares: only read them. Staging is the only
   place it changes files. Treat any code path that could write to a library path as a bug.
-- Tests make their own small sample files (exiftool can write the tags); never use real photos.
+- Tests make their own small sample files from the generated images in `tests/.../Samples` (a blank 8x8 JPEG, and a
+  noise JPEG over 64 KB for fingerprint tests), writing tags with exiftool; never use real photos.
 
 ## Git and pull requests
 
@@ -35,8 +36,8 @@ dotnet test    # all must pass
 - This repository is public. Nothing personal goes in files, commit messages, PRs or issues: names, hosts, share names
   and mount points, folder categories, cameras' serial numbers, locations, or photos.
 - Personal details live in the private notes repo `GreenHedges.PhotoImport.Notes`, cloned into `notes/` (git-ignored);
-  it commits straight to `main`. Personal settings go in the git-ignored `deploy/local.env`
-  (`deploy/local.env.example` is the committed template).
+  it commits straight to `main`. The tool's settings live outside the repository, in
+  `~/.config/photo-import/config.env` (`config.env.example` is the committed template).
 
 ## Editing files
 
