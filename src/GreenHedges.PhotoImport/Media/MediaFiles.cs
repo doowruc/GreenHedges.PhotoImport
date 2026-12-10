@@ -13,6 +13,11 @@ internal static class MediaFiles
         ".mov", ".mp4", ".m4v", ".3gp", ".avi", ".mts", ".m2ts", ".mpg", ".mpeg", ".wmv", ".mkv",
     };
 
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mov", ".mp4", ".m4v", ".3gp", ".avi", ".mts", ".m2ts", ".mpg", ".mpeg", ".wmv", ".mkv",
+    };
+
     private static readonly EnumerationOptions Recursive = new()
     {
         RecurseSubdirectories = true,
@@ -25,6 +30,8 @@ internal static class MediaFiles
     /// <summary>A photo or video, by its extension; sidecars (.xmp, .aae), thumbnails and hidden files are not.</summary>
     public static bool IsMedia(string fileName) =>
         !fileName.StartsWith('.') && Extensions.Contains(Path.GetExtension(fileName));
+
+    public static bool IsVideo(string fileName) => VideoExtensions.Contains(Path.GetExtension(fileName));
 
     /// <summary>One spelling per format, so that IMG_1.JPEG and IMG_1.jpg compare equal.</summary>
     public static string NormaliseExtension(string extension) => extension.ToLowerInvariant() switch

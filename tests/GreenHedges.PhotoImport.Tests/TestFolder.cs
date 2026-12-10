@@ -27,6 +27,12 @@ internal sealed class TestFolder : IDisposable
     /// </summary>
     public string LargeJpeg(string relativePath, params string[] tags) => Sample("noise.jpg", relativePath, tags);
 
+    /// <summary>
+    /// A copy of the minimal MP4 sample (just its ftyp, mdat and moov boxes, with no dates set), with the tags given
+    /// written by exiftool (e.g. "-Keys:CreationDate=2024:05:29 15:46:45+01:00").
+    /// </summary>
+    public string Mp4(string relativePath, params string[] tags) => Sample("tiny.mp4", relativePath, tags);
+
     private string Sample(string sample, string relativePath, string[] tags)
     {
         var path = File(relativePath, System.IO.File.ReadAllBytes(

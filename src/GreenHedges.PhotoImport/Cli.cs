@@ -17,17 +17,20 @@ internal static class Cli
                                   (--all lists every file, not just the new and the probable)
           pull <folder>           Copy what the library doesn't have from a folder into staging: no camera
                                   make or model to NoCamera/, probably in the library to Probably/
+          shift <±h[:mm]> <path...>
+                                  Shift the date taken of staged files (or folders of them) for a camera
+                                  clock on the wrong time zone, e.g. shift -1 ~/Pictures/Process/P1000123.JPG
+          rename [path...]        Rename staged files to yyyymmdd-hhmmss-model-(original).ext and set their
+                                  file dates to the date taken (all of staging but NoCamera/ by default)
 
         Planned (see PLAN.md):
-          shift    Shift a batch's dates by hours or minutes
-          rename   Rename and re-date staged files from their date taken
           pair     Keep each Live Photo's video beside its picture
 
         Settings: ~/.config/photo-import/config.env, or the file PHOTO_IMPORT_CONFIG names
         (template: config.env.example in the repository).
         """;
 
-    private static readonly string[] Planned = ["shift", "rename", "pair"];
+    private static readonly string[] Planned = ["pair"];
 
     /// <returns>
     /// The exit code: 0 for success or help; 1 for a missing or unknown command, bad settings or a failure; 2 for a
@@ -57,11 +60,18 @@ internal static class Cli
                     return PullCommand.Run(LoadSettings(), Path.GetFullPath(source), exifTool ?? ExifTool.FromEnvironment(),
                         output, error);
 
+                case ["shift", var offset, _, ..]:
+                    return ShiftCommand.Run(LoadSettings(), offset, args[2..], exifTool ?? ExifTool.FromEnvironment(),
+                        output, error);
+
+                case ["rename", .. var paths]:
+                    return RenameCommand.Run(LoadSettings(), paths, exifTool ?? ExifTool.FromEnvironment(), output, error);
+
                 case [var command, ..] when Planned.Contains(command):
                     error.WriteLine($"{command}: not built yet.");
                     return 2;
 
-                case ["index" or "check" or "pull", ..]:
+                case ["index" or "check" or "pull" or "shift", ..]:
                     error.WriteLine($"Wrong arguments for {args[0]}.");
                     error.WriteLine(Usage);
                     return 1;

@@ -22,6 +22,20 @@ public sealed class ExifToolTests : IDisposable
     }
 
     [Fact]
+    public void A_video_takes_its_QuickTime_dates_before_DateTimeOriginal()
+    {
+        var both = _folder.Mp4("both.mp4", "-Keys:CreationDate=2024:05:29 15:46:45+01:00",
+            "-QuickTime:CreateDate=2024:05:29 14:46:45", "-XMP:DateTimeOriginal=2020:01:01 00:00:00");
+        var quickTime = _folder.Mp4("quicktime.mp4", "-QuickTime:CreateDate=2024:08:31 13:30:52",
+            "-XMP:DateTimeOriginal=2020:01:01 00:00:00");
+
+        var metadata = new ExifTool("exiftool").Read([both, quickTime]);
+
+        Assert.Equal(new DateTime(2024, 5, 29, 15, 46, 45), metadata[both].Taken);
+        Assert.Equal(new DateTime(2024, 8, 31, 13, 30, 52), metadata[quickTime].Taken);
+    }
+
+    [Fact]
     public void A_file_without_tags_has_no_camera_or_date()
     {
         var path = _folder.Jpeg("Screenshot.jpg");
