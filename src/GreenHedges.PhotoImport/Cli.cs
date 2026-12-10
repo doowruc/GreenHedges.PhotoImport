@@ -22,19 +22,15 @@ internal static class Cli
                                   clock on the wrong time zone, e.g. shift -1 ~/Pictures/Process/P1000123.JPG
           rename [path...]        Rename staged files to yyyymmdd-hhmmss-model-(original).ext and set their
                                   file dates to the date taken (all of staging but NoCamera/ by default)
-
-        Planned (see PLAN.md):
-          pair     Keep each Live Photo's video beside its picture
+          pair [path...]          Keep each Live Photo's video beside its picture and move other videos to
+                                  Videos/ (all of staging but NoCamera/ by default)
 
         Settings: ~/.config/photo-import/config.env, or the file PHOTO_IMPORT_CONFIG names
         (template: config.env.example in the repository).
         """;
 
-    private static readonly string[] Planned = ["pair"];
-
     /// <returns>
-    /// The exit code: 0 for success or help; 1 for a missing or unknown command, bad settings or a failure; 2 for a
-    /// command not built yet.
+    /// The exit code: 0 for success or help; 1 for a missing or unknown command, bad settings or a failure.
     /// </returns>
     public static int Run(string[] args, TextWriter output, TextWriter error, string? configPath = null,
         ExifTool? exifTool = null)
@@ -67,9 +63,9 @@ internal static class Cli
                 case ["rename", .. var paths]:
                     return RenameCommand.Run(LoadSettings(), paths, exifTool ?? ExifTool.FromEnvironment(), output, error);
 
-                case [var command, ..] when Planned.Contains(command):
-                    error.WriteLine($"{command}: not built yet.");
-                    return 2;
+                case ["pair", .. var pairPaths]:
+                    return PairCommand.Run(LoadSettings(), pairPaths, exifTool ?? ExifTool.FromEnvironment(), output,
+                        error);
 
                 case ["index" or "check" or "pull" or "shift", ..]:
                     error.WriteLine($"Wrong arguments for {args[0]}.");

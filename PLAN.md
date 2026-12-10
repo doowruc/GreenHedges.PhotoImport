@@ -39,7 +39,7 @@ are set to it. Older files may not follow the pattern.
 4. **Shift times** for a batch whose camera clock was wrong (a time zone not set on holiday): `+/-N` hours (or
    minutes), on photos and videos, before renaming.
 5. **Rename and re-date:** the pattern above; file modified and created dates set to the date taken.
-6. **Pair Live Photos:** each Live Photo's video next to its picture.
+6. **Pair Live Photos:** each Live Photo's video next to its picture; other videos to `Videos/`.
 7. **File by hand** in Finder: Pictures/year or Pictures Extra/category. This is the judgement step, and stays
    manual (a "file to…" helper could come later).
 
@@ -109,10 +109,21 @@ but `NoCamera/` unless given paths; `shift` needs paths, since staging can hold 
 
 ## Live Photos
 
-The existing iPhoneLivePhotoMatcher (a scratch tool) moves each `(IMG_nnnn).MOV` into the pictures folder beside the
-picture with the same original name, and stops on duplicates or a video with no picture. Folded in here, it pairs by
-Apple's content identifier instead (`ContentIdentifier` in both the picture's maker notes and the video's Keys),
-which survives renaming and `IMG_9999` wrapping, and falls back to the original name.
+The library keeps a Live Photo's video beside its picture in the year folders, and videos of their own mostly in
+Pictures Extra's Videos folder. Staging is flat, so `pair` (after `rename`) sorts videos that way:
+
+- **A Live Photo's video stays beside its picture**, found by Apple's content identifier (`ContentIdentifier`,
+  shared by the picture's maker notes and the video's Keys), else by the same original name in the same folder
+  (unless both have identifiers and they differ). A video parted from its picture in staging is moved to it.
+- **A video of its own goes to `Videos/`.**
+- **A Live Photo's video whose picture is already in the library** (same original name, taken within 2 seconds, by
+  the index) stays put and is reported with the picture's path, to be filed beside it.
+- Names are left alone (a pair's names can be a second apart, as they are in the library); running it again
+  changes nothing.
+
+On a real iPhone import, every Live Photo video (137) shared an identifier with its picture, one of them under a
+different name; the 48 videos of their own had none. This replaces the old iPhoneLivePhotoMatcher, which moved
+videos from a `MOV/` folder to `PIC/` by original name.
 
 ## Shape
 
@@ -142,5 +153,5 @@ which survives renaming and `IMG_9999` wrapping, and falls back to the original 
    `check <folder>`, which reports what's already there without copying anything.
 3. `pull` from a folder, with triage. Done: staging is `STAGING` in the settings (default `~/Pictures/Process`).
 4. `rename` and `shift`. Done.
-5. `pair` (Live Photos).
+5. `pair` (Live Photos). Done.
 6. The whole sequence as one command; first real import alongside the old scripts to compare.
