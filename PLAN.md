@@ -43,21 +43,34 @@ are set to it. Older files may not follow the pattern.
 
 ## Knowing what's already there
 
-The index holds, for every file on both shares: path, size, modified time, a whole-file hash, a hash of its last
-64 KB, and its original name, camera model and date taken (from the file name where it follows the pattern, else
-from its metadata). Only new or changed files (by path, size and modified time) are re-read on each run; the first
-run reads everything once (about 1-2 hours over SMB), in the background.
+The index (SQLite, on the Mac) holds, for every photo and video on both shares: path, size, last-write time, a
+fingerprint (below), and the date taken, camera model and original name parsed from its name where it follows the
+filed pattern. Only new or changed files (by size and last-write time) are read again on each run. Listing both
+shares takes about a minute over SMB; the first run also reads 64 KB of each file.
 
 A source file is "already there" by the first of these that matches:
 
-1. **Whole-file hash:** an exact copy.
-2. **Size and end-of-file hash:** the same picture with its metadata rewritten (times shifted, tags written). In
-   JPEG and RAW files the metadata is at the start and the image data at the end. *To check on real HEIC and MOV
-   files before relying on it; their layout varies.*
-3. **Original name, camera model, date taken within a day:** probably the same photo, times shifted. Not skipped:
-   copied to `Probably/` for a look, since iPhone names wrap after `IMG_9999`.
+1. **Name:** its date taken (from its metadata) and original name match a filed name, within 2 seconds (some filed
+   names are a second off the date taken). Free: needs only the listing. Matches about 94% of a real iPhone import.
+2. **Fingerprint:** its picture or video data matches a library file's, whatever either is called. Catches files
+   filed before the naming pattern (about a third of the library), renamed ones, and copies whose times were
+   shifted after filing. Exact copies match too, so there's no whole-file hash: it would mean reading all 220 GiB.
+3. **Probable:** same original name and camera model, taken within a day. Not skipped: copied to `Probably/` for a
+   look, since iPhone names wrap after `IMG_9999`.
 
 Clock drift on its own needs nothing: the card and the filed copy carry the same wrong time.
+
+**The fingerprint**, tested on real files shifted an hour with exiftool. Every whole-file hash changed, and most sizes
+(HEIC +4 bytes, JPEG and RW2 -12 to -17 KB), so size is no part of it:
+
+- **Photos (JPEG, HEIC, RAW) and anything else:** a hash of the last 64 KB. The metadata is at the start, so the end
+  is image data: unchanged by the shift for JPEG, HEIC and RW2.
+- **MOV and MP4:** a hash of the first 64 KB of the media data (the largest `mdat` box), and its length. iPhone videos
+  keep their metadata (`moov`) after the media data, and exiftool moves it in front when it rewrites a date, so the
+  end of the file changes; the media data doesn't.
+- MTS and AVI: exiftool can't write them, so they never change.
+
+Left out of the index and of sources: sidecars and system files (`.xmp`, `.aae`, `.ini`, `Thumbs.db`, dot files).
 
 ## Sources
 
@@ -92,10 +105,11 @@ which survives renaming and `IMG_9999` wrapping, and falls back to the original 
 
 - **.NET 10 command-line app**, `photo-import`, with commands for each step (`index`, `pull`, `shift`, `rename`,
   `pair`) and one that runs the usual sequence. A small GUI only if the command line proves awkward.
-- **exiftool** does the metadata work, run in batches with `-stay_open` so it starts once, not once per file.
-- **The index** in SQLite, in `~/Library/Application Support/`.
-- **Settings** (share mount points, staging folder): a settings file outside the repository, with a committed
-  example. Personal details in the private notes repository only.
+- **exiftool** does the metadata work, given the files in a list so it starts once per batch, not once per file.
+  Never with `-fast`, which stops before an iPhone video's metadata at the end of the file.
+- **The index** in SQLite, in `~/Library/Application Support/photo-import/`.
+- **Settings** (the library's folders, the index): `~/.config/photo-import/config.env`, with `config.env.example` in
+  the repository as the template. Personal details in the private notes repository only.
 - **Never changes the shares:** it only reads them. Staging is the only place it writes.
 - **Tests** for the naming, the matching rules and the Live Photo pairing, against small sample files made in the
   tests (no personal photos in the repository).
@@ -111,7 +125,8 @@ which survives renaming and `IMG_9999` wrapping, and falls back to the original 
 ## Steps
 
 1. Repository set-up: solution, CI, README, CLAUDE.md.
-2. The index and the three matching rules, with a test of rule 2 on real HEIC and MOV files.
+2. The index and the three matching rules, with a test of rule 2 on real HEIC and MOV files. Done: `index`, and
+   `check <folder>`, which reports what's already there without copying anything.
 3. `pull` from a folder, with triage.
 4. `rename` and `shift`.
 5. `pair` (Live Photos).
