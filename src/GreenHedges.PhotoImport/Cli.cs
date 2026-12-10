@@ -1,5 +1,6 @@
 using GreenHedges.PhotoImport.Commands;
 using GreenHedges.PhotoImport.Library;
+using GreenHedges.PhotoImport.Matching;
 using GreenHedges.PhotoImport.Media;
 
 namespace GreenHedges.PhotoImport;
@@ -14,9 +15,10 @@ internal static class Cli
           index                   Update the index of what's in the library (its folders are only read)
           check <folder> [--all]  Say what in a folder is already in the library; copies and changes nothing
                                   (--all lists every file, not just the new and the probable)
+          pull <folder>           Copy what the library doesn't have from a folder into staging: no camera
+                                  make or model to NoCamera/, probably in the library to Probably/
 
         Planned (see PLAN.md):
-          pull     Copy what the library doesn't have from a source into staging
           shift    Shift a batch's dates by hours or minutes
           rename   Rename and re-date staged files from their date taken
           pair     Keep each Live Photo's video beside its picture
@@ -25,7 +27,7 @@ internal static class Cli
         (template: config.env.example in the repository).
         """;
 
-    private static readonly string[] Planned = ["pull", "shift", "rename", "pair"];
+    private static readonly string[] Planned = ["shift", "rename", "pair"];
 
     /// <returns>
     /// The exit code: 0 for success or help; 1 for a missing or unknown command, bad settings or a failure; 2 for a
@@ -51,11 +53,15 @@ internal static class Cli
                     return CheckCommand.Run(LoadSettings(), Path.GetFullPath(folder), options is ["--all"],
                         exifTool ?? ExifTool.FromEnvironment(), output, error);
 
+                case ["pull", var source]:
+                    return PullCommand.Run(LoadSettings(), Path.GetFullPath(source), exifTool ?? ExifTool.FromEnvironment(),
+                        output, error);
+
                 case [var command, ..] when Planned.Contains(command):
                     error.WriteLine($"{command}: not built yet.");
                     return 2;
 
-                case ["index" or "check", ..]:
+                case ["index" or "check" or "pull", ..]:
                     error.WriteLine($"Wrong arguments for {args[0]}.");
                     error.WriteLine(Usage);
                     return 1;
@@ -66,7 +72,7 @@ internal static class Cli
                     return 1;
             }
         }
-        catch (Exception e) when (e is SettingsException or IndexException or ExifToolException)
+        catch (Exception e) when (e is SettingsException or IndexException or IndexEmptyException or ExifToolException)
         {
             error.WriteLine(e.Message);
             return 1;

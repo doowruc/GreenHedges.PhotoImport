@@ -31,7 +31,9 @@ are set to it. Older files may not follow the pattern.
 ## The workflow
 
 1. **Index** the library: list both shares and keep a cache (below) of what's in them.
-2. **Pull** from a source into staging, copying only what the index doesn't know.
+2. **Pull** from a source into staging, copying only what the index doesn't know. Flat (a card's DCIM folders
+   aren't kept), with names and last-write times kept; a name already in staging gets `_2`. Pulling again copies
+   nothing twice, and the same picture twice in a source (a phone keeps every save) is copied once.
 3. **Triage:** anything without a camera make or model (screenshots, saved images, app exports) goes to
    `NoCamera/`, for a quick look in Finder (Quick Look) and the bin.
 4. **Shift times** for a batch whose camera clock was wrong (a time zone not set on holiday): `+/-N` hours (or
@@ -127,7 +129,7 @@ which survives renaming and `IMG_9999` wrapping, and falls back to the original 
 1. Repository set-up: solution, CI, README, CLAUDE.md.
 2. The index and the three matching rules, with a test of rule 2 on real HEIC and MOV files. Done: `index`, and
    `check <folder>`, which reports what's already there without copying anything.
-3. `pull` from a folder, with triage.
+3. `pull` from a folder, with triage. Done: staging is `STAGING` in the settings (default `~/Pictures/Process`).
 4. `rename` and `shift`.
 5. `pair` (Live Photos).
 6. The whole sequence as one command; first real import alongside the old scripts to compare.

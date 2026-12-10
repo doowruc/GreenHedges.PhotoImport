@@ -46,13 +46,14 @@ public sealed class CliTests : IDisposable
     [InlineData("index", "extra")]
     [InlineData("check")]
     [InlineData("check", "a", "--everything")]
+    [InlineData("pull")]
+    [InlineData("pull", "a", "b")]
     public void Unknown_commands_and_wrong_arguments_fail(params string[] args)
     {
         Assert.Equal(1, Run(null, args).ExitCode);
     }
 
     [Theory]
-    [InlineData("pull")]
     [InlineData("shift")]
     [InlineData("rename")]
     [InlineData("pair")]
