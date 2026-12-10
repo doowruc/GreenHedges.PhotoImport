@@ -12,6 +12,9 @@ internal static class Cli
         Usage: photo-import <command>
 
         Commands:
+          import <folder> [--shift ±h[:mm]]
+                                  The usual sequence: index, pull, shift what was copied (if asked), rename,
+                                  pair; then what's left to look at
           index                   Update the index of what's in the library (its folders are only read)
           check <folder> [--all]  Say what in a folder is already in the library; copies and changes nothing
                                   (--all lists every file, not just the new and the probable)
@@ -52,6 +55,14 @@ internal static class Cli
                     return CheckCommand.Run(LoadSettings(), Path.GetFullPath(folder), options is ["--all"],
                         exifTool ?? ExifTool.FromEnvironment(), output, error);
 
+                case ["import", var importSource]:
+                    return ImportCommand.Run(LoadSettings(), Path.GetFullPath(importSource), null,
+                        exifTool ?? ExifTool.FromEnvironment(), output, error);
+
+                case ["import", var importSource, "--shift", var importShift]:
+                    return ImportCommand.Run(LoadSettings(), Path.GetFullPath(importSource), importShift,
+                        exifTool ?? ExifTool.FromEnvironment(), output, error);
+
                 case ["pull", var source]:
                     return PullCommand.Run(LoadSettings(), Path.GetFullPath(source), exifTool ?? ExifTool.FromEnvironment(),
                         output, error);
@@ -67,7 +78,7 @@ internal static class Cli
                     return PairCommand.Run(LoadSettings(), pairPaths, exifTool ?? ExifTool.FromEnvironment(), output,
                         error);
 
-                case ["index" or "check" or "pull" or "shift", ..]:
+                case ["import" or "index" or "check" or "pull" or "shift", ..]:
                     error.WriteLine($"Wrong arguments for {args[0]}.");
                     error.WriteLine(Usage);
                     return 1;

@@ -29,9 +29,25 @@ internal sealed class TestFolder : IDisposable
 
     /// <summary>
     /// A copy of the minimal MP4 sample (just its ftyp, mdat and moov boxes, with no dates set), with the tags given
-    /// written by exiftool (e.g. "-Keys:CreationDate=2024:05:29 15:46:45+01:00").
+    /// written by exiftool (e.g. "-Keys:CreationDate=2024:05:29 15:46:45+01:00"). Its video data (the mdat box's
+    /// 1,024 bytes) is made from its path, so different videos have different fingerprints, as real ones do.
     /// </summary>
-    public string Mp4(string relativePath, params string[] tags) => Sample("tiny.mp4", relativePath, tags);
+    public string Mp4(string relativePath, params string[] tags)
+    {
+        var bytes = System.IO.File.ReadAllBytes(System.IO.Path.Combine(AppContext.BaseDirectory, "Samples", "tiny.mp4"));
+        const int mediaData = 28 + 8; // After the ftyp box and the mdat header.
+        var seed = relativePath.Aggregate(17, (hash, c) => unchecked(hash * 31 + c));
+        new Random(seed).NextBytes(bytes.AsSpan(mediaData, 1024));
+
+        var path = File(relativePath, bytes);
+
+        if (tags.Length > 0)
+        {
+            RunExifTool(["-overwrite_original", "-quiet", .. tags, path]);
+        }
+
+        return path;
+    }
 
     private string Sample(string sample, string relativePath, string[] tags)
     {
