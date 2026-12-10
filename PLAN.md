@@ -154,4 +154,17 @@ videos from a `MOV/` folder to `PIC/` by original name.
 3. `pull` from a folder, with triage. Done: staging is `STAGING` in the settings (default `~/Pictures/Process`).
 4. `rename` and `shift`. Done.
 5. `pair` (Live Photos). Done.
-6. The whole sequence as one command; first real import alongside the old scripts to compare.
+6. The whole sequence as one command; first real import alongside the old scripts to compare. Done: `import`;
+   compared below. Left: the first real import into staging.
+
+## Compared with the old scripts
+
+812 files sampled from three real imports (a phone's, two cameras'), one copy renamed by the old scripts' exiftool
+commands and one by `rename`:
+
+- **790 names identical.**
+- **The rest are by design:** 16 with no date taken, which the old scripts left as they were, go to `NoDate/`; 2
+  camera MP4s, which the old scripts couldn't rename (they had no Keys tags), now are; 4 saved images with a date
+  but no camera, which the old scripts named `date-(original)`, are left (in an import, they'd be in `NoCamera/`).
+- **Against the library:** 756 of the new names are already on the shares, exactly (those photos were imported
+  before, by the old scripts), and `check` matches the same 756 by name.

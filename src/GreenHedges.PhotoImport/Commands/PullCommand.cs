@@ -21,7 +21,9 @@ internal static class PullCommand
     public const string ProbablyFolder = "Probably";
     private const string PartialSuffix = ".partial";
 
-    public static int Run(Settings settings, string source, ExifTool exifTool, TextWriter output, TextWriter error)
+    /// <param name="copiedFiles">If given, where each copy went is added to it.</param>
+    public static int Run(Settings settings, string source, ExifTool exifTool, TextWriter output, TextWriter error,
+        ICollection<string>? copiedFiles = null)
     {
         if (!Directory.Exists(source))
         {
@@ -83,6 +85,7 @@ internal static class PullCommand
                 : "";
             var destination = Copy(file.Path, Path.Combine(settings.StagingPath, folder));
             copied[folder] = copied.GetValueOrDefault(folder) + 1;
+            copiedFiles?.Add(destination);
 
             if (Path.GetFileName(destination) != Path.GetFileName(file.Path))
             {

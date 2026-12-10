@@ -6,14 +6,21 @@ with screenshots and the like set aside, renamed and dated from when each was ta
 (`yyyymmdd-hhmmss-<model>-(<original name>).<ext>`), and each iPhone Live Photo's video kept beside its picture. Filing
 into the library stays a job for a person, in Finder.
 
-**Status:** every command works (`index`, `check`, `pull`, `shift`, `rename`, `pair`); one command for the usual
-sequence is next. The design and the order of
+**Status:** every step in [PLAN.md](PLAN.md) is built. Day to day it's one command:
+
+```bash
+photo-import import ~/Pictures/Import/<source>               # index, pull, rename, pair
+photo-import import ~/Pictures/Import/<source> --shift -1    # the same, shifting what was copied by an hour first
+```
+
+then a look in staging's `NoCamera/`, `Probably/` and `NoDate/`, and filing the rest by hand. The design and the order of
 work: [PLAN.md](PLAN.md).
 
 ## Commands
 
 | Command | Does |
 |---|---|
+| `photo-import import <folder> [--shift ±h[:mm]]` | The usual sequence: `index`, `pull`, `shift` what was copied (if asked), `rename`, `pair`; then what's left to look at |
 | `photo-import index` | Lists the library's shares and updates its index of what's there (fingerprints, original names, dates) |
 | `photo-import check <folder> [--all]` | Says which photos and videos in a folder are already in the library, and how it knows; copies and changes nothing |
 | `photo-import pull <folder>` | Copies what the library doesn't have into staging; no camera make or model → `NoCamera/`, probably in the library → `Probably/` |
@@ -29,6 +36,15 @@ It only ever reads the library's shares; staging is the only place it writes.
 - The library's shares mounted over SMB.
 - Your settings: copy `config.env.example` to `~/.config/photo-import/config.env` (or set `PHOTO_IMPORT_CONFIG` to
   another path) and fill it in.
+
+## Install
+
+From a clone, on the Mac (again after pulling changes):
+
+```bash
+dotnet publish src/GreenHedges.PhotoImport -c Release -o ~/.local/share/photo-import
+ln -sf ~/.local/share/photo-import/photo-import ~/.local/bin/photo-import   # once; ~/.local/bin must be on PATH
+```
 
 ## Build and test
 
