@@ -117,6 +117,20 @@ public sealed class ImportTests : StagingTestBase
     }
 
     [Fact]
+    public void Folders_ending_in_a_slash_are_named_in_their_headings()
+    {
+        Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");
+        Folder.Jpeg("card2/DSCN0001.JPG", "-Model=Other", "-DateTimeOriginal=2024:07:04 14:11:51");
+
+        var (exitCode, output, _) = Run("import", Card + "/", Card2 + "/");
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains($"== Pull card{Environment.NewLine}", output);
+        Assert.Contains($"== Pull card2{Environment.NewLine}", output);
+        Assert.Contains($"in {Card}:", output);
+    }
+
+    [Fact]
     public void The_same_photo_in_two_folders_is_copied_once()
     {
         Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");

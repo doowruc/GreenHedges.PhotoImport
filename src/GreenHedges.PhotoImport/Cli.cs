@@ -126,7 +126,8 @@ internal static class Cli
             }
             else
             {
-                sources.Add(Path.GetFullPath(args[i]));
+                // A glob ending in / (~/Pictures/Import/*/) gives folders with a trailing slash: drop it.
+                sources.Add(Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[i])));
             }
         }
 
