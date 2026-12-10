@@ -3,16 +3,16 @@ using GreenHedges.PhotoImport.Media;
 namespace GreenHedges.PhotoImport.Commands;
 
 /// <summary>
-/// <c>photo-import import &lt;folder&gt; [--shift ±h[:mm]]</c>: the usual sequence in one go. Brings the index up to
-/// date (so anything filed since the last import counts), pulls from the folder, shifts what was just copied (if
-/// asked; not <c>NoCamera/</c>), then renames and pairs all of staging but <c>NoCamera/</c>. Stops at the first step
-/// that fails. Leaves the judgement to a person: what's in <c>NoCamera/</c>, <c>Probably/</c> and <c>NoDate/</c>,
+/// <c>photo-import import &lt;folder&gt;... [--shift ±h[:mm]]</c>: the usual sequence in one go. Brings the index up
+/// to date once (so anything filed since the last import counts), pulls from each folder in turn, shifts what was
+/// just copied (if asked, for one folder only; not <c>NoCamera/</c>), then renames and pairs all of staging but
+/// <c>NoCamera/</c>. Stops at the first step that fails. Leaves the judgement to a person: what's in <c>NoCamera/</c>, <c>Probably/</c> and <c>NoDate/</c>,
 /// and where everything is filed.
 /// </summary>
 internal static class ImportCommand
 {
-    public static int Run(Settings settings, string source, string? shift, ExifTool exifTool, TextWriter output,
-        TextWriter error)
+    public static int Run(Settings settings, IReadOnlyList<string> sources, string? shift, ExifTool exifTool,
+        TextWriter output, TextWriter error)
     {
         if (shift is not null && ShiftCommand.ParseOffset(shift) is null)
         {
@@ -20,9 +20,17 @@ internal static class ImportCommand
             return 1;
         }
 
-        if (!Directory.Exists(source))
+        if (shift is not null && sources.Count > 1)
         {
-            error.WriteLine($"{source} isn't there.");
+            error.WriteLine("--shift is for one folder at a time: each camera's clock is wrong in its own way.");
+            return 1;
+        }
+
+        var missing = sources.Where(s => !Directory.Exists(s)).ToList();
+
+        if (missing.Count > 0)
+        {
+            missing.ForEach(m => error.WriteLine($"{m} isn't there."));
             return 1;
         }
 
@@ -33,12 +41,16 @@ internal static class ImportCommand
             error.WriteLine("Carrying on: those files are left out of the index until they can be read.");
         }
 
-        Heading(output, "Pull");
         var copied = new List<string>();
 
-        if (PullCommand.Run(settings, source, exifTool, output, error, copied) != 0)
+        foreach (var source in sources)
         {
-            return 1;
+            Heading(output, sources.Count == 1 ? "Pull" : $"Pull {Path.GetFileName(source)}");
+
+            if (PullCommand.Run(settings, source, exifTool, output, error, copied) != 0)
+            {
+                return 1;
+            }
         }
 
         if (shift is not null)
