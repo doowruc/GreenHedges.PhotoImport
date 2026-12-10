@@ -12,9 +12,9 @@ internal static class Cli
         Usage: photo-import <command>
 
         Commands:
-          import <folder> [--shift ±h[:mm]]
-                                  The usual sequence: index, pull, shift what was copied (if asked), rename,
-                                  pair; then what's left to look at
+          import <folder>... [--shift ±h[:mm]]
+                                  The usual sequence: index, pull from each folder, shift what was copied (if
+                                  asked; one folder only), rename, pair; then what's left to look at
           index                   Update the index of what's in the library (its folders are only read)
           check <folder> [--all]  Say what in a folder is already in the library; copies and changes nothing
                                   (--all lists every file, not just the new and the probable)
@@ -55,12 +55,8 @@ internal static class Cli
                     return CheckCommand.Run(LoadSettings(), Path.GetFullPath(folder), options is ["--all"],
                         exifTool ?? ExifTool.FromEnvironment(), output, error);
 
-                case ["import", var importSource]:
-                    return ImportCommand.Run(LoadSettings(), Path.GetFullPath(importSource), null,
-                        exifTool ?? ExifTool.FromEnvironment(), output, error);
-
-                case ["import", var importSource, "--shift", var importShift]:
-                    return ImportCommand.Run(LoadSettings(), Path.GetFullPath(importSource), importShift,
+                case ["import", .. var importArgs] when ParseImport(importArgs) is var (sources, importShift):
+                    return ImportCommand.Run(LoadSettings(), sources, importShift,
                         exifTool ?? ExifTool.FromEnvironment(), output, error);
 
                 case ["pull", var source]:
@@ -102,5 +98,38 @@ internal static class Cli
         }
 
         Settings LoadSettings() => Settings.Load(configPath ?? Settings.DefaultConfigPath);
+    }
+
+    /// <summary>
+    /// <c>import</c>'s arguments: one or more folders, and <c>--shift</c> with its value anywhere among them; null if
+    /// they don't fit (no folder, <c>--shift</c> without a value or given twice, or another option).
+    /// </summary>
+    private static (IReadOnlyList<string> Sources, string? Shift)? ParseImport(ReadOnlySpan<string> args)
+    {
+        var sources = new List<string>();
+        string? shift = null;
+
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--shift")
+            {
+                if (shift is not null || i + 1 >= args.Length)
+                {
+                    return null;
+                }
+
+                shift = args[++i];
+            }
+            else if (args[i].StartsWith("--", StringComparison.Ordinal))
+            {
+                return null;
+            }
+            else
+            {
+                sources.Add(Path.GetFullPath(args[i]));
+            }
+        }
+
+        return sources.Count == 0 ? null : (sources, shift);
     }
 }

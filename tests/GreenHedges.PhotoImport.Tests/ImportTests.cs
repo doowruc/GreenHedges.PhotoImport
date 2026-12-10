@@ -94,11 +94,83 @@ public sealed class ImportTests : StagingTestBase
         Assert.Contains("isn't there", Run("import", Card).Error);
     }
 
+    private string Card2 => Path.Combine(Folder.Path, "card2");
+
+    [Fact]
+    public void Several_folders_are_pulled_in_turn_after_one_index()
+    {
+        Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");
+        Folder.Jpeg("card2/DSCN0001.JPG", "-Model=Other", "-DateTimeOriginal=2024:07:04 14:11:51");
+        Folder.Jpeg("card2/P1000001.JPG", Model, "-DateTimeOriginal=2024:05:29 15:46:45"); // In the library.
+
+        var (exitCode, output, error) = Run("import", Card, Card2);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal("", error);
+        Assert.Equal(2, output.Split("== Index").Length);                 // Indexed once.
+        Assert.Contains($"== Pull card{Environment.NewLine}", output);
+        Assert.Contains($"== Pull card2{Environment.NewLine}", output);
+        Assert.Equal([
+            "20240601-100000-Test Cam-(IMG_0002).JPG",
+            "20240704-141151-Other-(DSCN0001).JPG",
+        ], Staged());
+    }
+
+    [Fact]
+    public void The_same_photo_in_two_folders_is_copied_once()
+    {
+        Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");
+        File.Copy(Path.Combine(Card, "IMG_0002.JPG"), Path.Combine(Directory.CreateDirectory(Card2).FullName, "IMG_0002.JPG"));
+
+        var (exitCode, output, _) = Run("import", Card, Card2);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("1 already in staging", output);
+        Assert.Equal(["20240601-100000-Test Cam-(IMG_0002).JPG"], Staged());
+    }
+
+    [Fact]
+    public void A_shift_is_for_one_folder_only()
+    {
+        Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");
+        Folder.Jpeg("card2/IMG_0003.JPG", Model, "-DateTimeOriginal=2024:06:01 11:00:00");
+
+        var (exitCode, _, error) = Run("import", Card, "--shift", "+1", Card2);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("one folder at a time", error);
+        Assert.Empty(Staged());
+    }
+
+    [Fact]
+    public void A_missing_folder_among_several_stops_it_before_anything_is_done()
+    {
+        Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");
+
+        var (exitCode, _, error) = Run("import", Card, Card2);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains($"{Card2} isn't there", error);
+        Assert.Empty(Staged());
+        Assert.False(File.Exists(Path.Combine(Folder.Path, "index.db")));
+    }
+
+    [Fact]
+    public void The_shift_can_come_before_the_folder()
+    {
+        Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");
+
+        Assert.Equal(0, Run("import", "--shift", "+1", Card).ExitCode);
+        Assert.Equal(["20240601-110000-Test Cam-(IMG_0002).JPG"], Staged());
+    }
+
     [Fact]
     public void Wrong_arguments_show_usage()
     {
         Assert.Equal(1, Run("import").ExitCode);
         Assert.Equal(1, Run("import", Card, "--shift").ExitCode);
         Assert.Equal(1, Run("import", Card, "--everything", "+1").ExitCode);
+        Assert.Equal(1, Run("import", "--shift", "+1").ExitCode);
+        Assert.Equal(1, Run("import", Card, "--shift", "+1", "--shift", "+2").ExitCode);
     }
 }

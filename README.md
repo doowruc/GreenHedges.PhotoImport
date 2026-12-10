@@ -10,7 +10,8 @@ into the library stays a job for a person, in Finder.
 
 ```bash
 photo-import import ~/Pictures/Import/<source>               # index, pull, rename, pair
-photo-import import ~/Pictures/Import/<source> --shift -1    # the same, shifting what was copied by an hour first
+photo-import import ~/Pictures/Import/*                      # several folders: indexed once, pulled in turn
+photo-import import ~/Pictures/Import/<source> --shift -1    # one folder, shifting what was copied by an hour first
 ```
 
 then a look in staging's `NoCamera/`, `Probably/` and `NoDate/`, and filing the rest by hand. The design and the order of
@@ -20,7 +21,7 @@ work: [PLAN.md](PLAN.md).
 
 | Command | Does |
 |---|---|
-| `photo-import import <folder> [--shift ±h[:mm]]` | The usual sequence: `index`, `pull`, `shift` what was copied (if asked), `rename`, `pair`; then what's left to look at |
+| `photo-import import <folder>... [--shift ±h[:mm]]` | The usual sequence: `index` once, `pull` from each folder, `shift` what was copied (if asked; one folder only), `rename`, `pair`; then what's left to look at |
 | `photo-import index` | Lists the library's shares and updates its index of what's there (fingerprints, original names, dates) |
 | `photo-import check <folder> [--all]` | Says which photos and videos in a folder are already in the library, and how it knows; copies and changes nothing |
 | `photo-import pull <folder>` | Copies what the library doesn't have into staging; no camera make or model → `NoCamera/`, probably in the library → `Probably/` |

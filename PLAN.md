@@ -154,8 +154,9 @@ videos from a `MOV/` folder to `PIC/` by original name.
 3. `pull` from a folder, with triage. Done: staging is `STAGING` in the settings (default `~/Pictures/Process`).
 4. `rename` and `shift`. Done.
 5. `pair` (Live Photos). Done.
-6. The whole sequence as one command; first real import alongside the old scripts to compare. Done: `import`;
-   compared below. Left: the first real import into staging.
+6. The whole sequence as one command; first real import alongside the old scripts to compare. Done: `import` (one folder or several, indexed once);
+   compared below. The first real imports (four folders) went
+   into staging as expected.
 
 ## Compared with the old scripts
 
