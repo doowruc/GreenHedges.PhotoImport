@@ -94,6 +94,12 @@ internal static class Cli
             error.WriteLine(e.Message);
             return 1;
         }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A file that couldn't be read, moved or written (permissions, an antivirus, a share gone): say so plainly.
+            error.WriteLine($"Stopped: {e.Message}");
+            return 1;
+        }
 
         Settings LoadSettings() => Settings.Load(configPath ?? Settings.DefaultConfigPath);
     }

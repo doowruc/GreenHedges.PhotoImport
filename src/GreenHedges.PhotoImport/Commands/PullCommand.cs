@@ -15,6 +15,8 @@ namespace GreenHedges.PhotoImport.Commands;
 /// it again copies nothing twice: anything whose fingerprint is already in staging is skipped, and so is a second
 /// copy of the same picture in the source.
 /// </remarks>
+internal sealed class CopyFailedException(string message) : Exception(message);
+
 internal static class PullCommand
 {
     public const string NoCameraFolder = "NoCamera";
@@ -57,6 +59,7 @@ internal static class PullCommand
         var alreadyStaged = 0;
         var duplicates = 0;
         var copied = new Dictionary<string, int>(StringComparer.Ordinal);
+        string? failure = null;
         var renamed = new List<string>();
 
         foreach (var file in scan.Media)
@@ -83,7 +86,18 @@ internal static class PullCommand
             var folder = file.Match.Kind == MatchKind.Probable ? ProbablyFolder
                 : file.NoCamera ? NoCameraFolder
                 : "";
-            var destination = Copy(file.Path, Path.Combine(settings.StagingPath, folder));
+            string destination;
+
+            try
+            {
+                destination = Copy(file.Path, Path.Combine(settings.StagingPath, folder));
+            }
+            catch (CopyFailedException e)
+            {
+                failure = e.Message;
+                break;
+            }
+
             copied[folder] = copied.GetValueOrDefault(folder) + 1;
             copiedFiles?.Add(destination);
 
@@ -113,28 +127,55 @@ internal static class PullCommand
             renamed.ForEach(r => output.WriteLine($"    {r}"));
         }
 
+        if (failure is not null)
+        {
+            error.WriteLine($"Stopped: {failure}");
+            return 1;
+        }
+
         return 0;
     }
 
     /// <summary>Copies a file into a folder under a name not yet used there, and returns where it went.</summary>
+    /// <exception cref="CopyFailedException">The copy couldn't be made; no half copy is left behind.</exception>
     private static string Copy(string path, string folder)
     {
-        Directory.CreateDirectory(folder);
-        var destination = FreeName(folder, Path.GetFileNameWithoutExtension(path), Path.GetExtension(path));
+        var destination = Path.Combine(folder, Path.GetFileName(path));
         var partial = destination + PartialSuffix;
 
-        File.Copy(path, partial, overwrite: true);
-
-        var original = new FileInfo(path);
-        if (new FileInfo(partial).Length != original.Length)
+        try
         {
-            File.Delete(partial);
-            throw new IOException($"Copying {path} came out the wrong size.");
-        }
+            Directory.CreateDirectory(folder);
+            destination = FreeName(folder, Path.GetFileNameWithoutExtension(path), Path.GetExtension(path));
+            partial = destination + PartialSuffix;
 
-        File.SetLastWriteTimeUtc(partial, original.LastWriteTimeUtc);
-        File.Move(partial, destination);
-        return destination;
+            File.Copy(path, partial, overwrite: true);
+
+            var original = new FileInfo(path);
+            if (new FileInfo(partial).Length != original.Length)
+            {
+                throw new IOException("the copy came out the wrong size.");
+            }
+
+            File.SetLastWriteTimeUtc(partial, original.LastWriteTimeUtc);
+            File.Move(partial, destination);
+            return destination;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            try
+            {
+                File.Delete(partial);
+            }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+            {
+                // Couldn't write there in the first place, most likely: nothing to clear away.
+            }
+
+            throw new CopyFailedException(
+                $"Couldn't copy {path} to {destination}: {e.Message} If writing there is blocked (an antivirus, or " +
+                "macOS's Files and Folders privacy settings), allow it and pull again: what's copied already is kept.");
+        }
     }
 
     private static string FreeName(string folder, string name, string extension)
