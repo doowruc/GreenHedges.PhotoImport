@@ -1,4 +1,3 @@
-using GreenHedges.PhotoImport.Library;
 using GreenHedges.PhotoImport.Matching;
 using GreenHedges.PhotoImport.Media;
 
@@ -6,7 +5,7 @@ namespace GreenHedges.PhotoImport.Commands;
 
 /// <summary>
 /// <c>photo-import check &lt;folder&gt; [--all]</c>: says which photos and videos in a folder are already in the
-/// library, by the index, without copying or changing anything. The matching that <c>pull</c> will use.
+/// library, by the index, without copying or changing anything. The same matching <c>pull</c> uses.
 /// </summary>
 internal static class CheckCommand
 {
@@ -19,61 +18,33 @@ internal static class CheckCommand
             return 1;
         }
 
-        List<LibraryEntry> library;
+        var scan = SourceScanner.Scan(folder, SourceScanner.LoadMatcher(settings), exifTool);
 
-        using (var index = LibraryIndex.Open(settings.IndexPath))
+        foreach (var file in scan.Media.Where(f => all || !f.InLibrary))
         {
-            library = index.All();
-        }
-
-        if (library.Count == 0)
-        {
-            error.WriteLine("The index is empty: run photo-import index first.");
-            return 1;
-        }
-
-        var files = MediaFiles.EnumerateAll(folder).ToList();
-        var media = files.Where(f => MediaFiles.IsMedia(f.Name)).Select(f => f.FullName).Order(StringComparer.Ordinal)
-            .ToList();
-        var metadata = exifTool.Read(media);
-        var fingerprints = media.AsParallel().ToDictionary(p => p, Fingerprint.Compute, StringComparer.Ordinal);
-        var matcher = new Matcher(library);
-        var counts = new Dictionary<MatchKind, int>();
-        var newWithoutCamera = 0;
-
-        foreach (var path in media)
-        {
-            var meta = metadata.GetValueOrDefault(path);
-            var result = matcher.Find(new SourceFile(path, fingerprints[path], meta?.Taken, meta?.Model));
-            counts[result.Kind] = counts.GetValueOrDefault(result.Kind) + 1;
-
-            var noCamera = result.Kind == MatchKind.New && meta?.HasCamera != true;
-            newWithoutCamera += noCamera ? 1 : 0;
-
-            if (all || result.Kind is MatchKind.New or MatchKind.Probable)
+            var label = file.Match.Kind switch
             {
-                var label = result.Kind switch
-                {
-                    MatchKind.New when noCamera => "new, no camera",
-                    var kind => kind.ToString().ToLowerInvariant(),
-                };
-                var match = result.Match is null ? "" : $"  = {result.Match.Path}";
-                output.WriteLine($"{label,-15} {Path.GetRelativePath(folder, path)}{match}");
-            }
+                MatchKind.New when file.NoCamera => "new, no camera",
+                var kind => kind.ToString().ToLowerInvariant(),
+            };
+            var match = file.Match.Match is null ? "" : $"  = {file.Match.Match.Path}";
+            output.WriteLine($"{label,-15} {Path.GetRelativePath(folder, file.Path)}{match}");
         }
 
-        var already = counts.GetValueOrDefault(MatchKind.Name) + counts.GetValueOrDefault(MatchKind.Fingerprint);
+        int Count(MatchKind kind) => scan.Media.Count(f => f.Match.Kind == kind);
+
         output.WriteLine();
-        output.WriteLine($"{media.Count:N0} photos and videos in {folder}:");
-        output.WriteLine($"  {already:N0} already in the library ({counts.GetValueOrDefault(MatchKind.Name):N0} " +
-                         $"by name, {counts.GetValueOrDefault(MatchKind.Fingerprint):N0} by content)");
-        output.WriteLine($"  {counts.GetValueOrDefault(MatchKind.Probable):N0} probably in the library");
-        output.WriteLine($"  {counts.GetValueOrDefault(MatchKind.New):N0} new, {newWithoutCamera:N0} of them with " +
+        output.WriteLine($"{scan.Media.Count:N0} photos and videos in {folder}:");
+        output.WriteLine($"  {Count(MatchKind.Name) + Count(MatchKind.Fingerprint):N0} already in the library " +
+                         $"({Count(MatchKind.Name):N0} by name, {Count(MatchKind.Fingerprint):N0} by content)");
+        output.WriteLine($"  {Count(MatchKind.Probable):N0} probably in the library");
+        output.WriteLine($"  {Count(MatchKind.New):N0} new, " +
+                         $"{scan.Media.Count(f => f.Match.Kind == MatchKind.New && f.NoCamera):N0} of them with " +
                          "no camera make or model");
 
-        if (files.Count > media.Count)
+        if (scan.OtherFiles > 0)
         {
-            output.WriteLine($"  {files.Count - media.Count:N0} other files left out (not photos or videos)");
+            output.WriteLine($"  {scan.OtherFiles:N0} other files left out (not photos or videos)");
         }
 
         return 0;

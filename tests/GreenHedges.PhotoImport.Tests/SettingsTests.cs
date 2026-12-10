@@ -26,9 +26,19 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void The_index_defaults_to_application_support()
+    public void The_index_and_staging_have_defaults()
     {
-        Assert.Equal(Settings.DefaultIndexPath, Settings.Load(Config("LIBRARY=/Volumes/Pictures")).IndexPath);
+        var settings = Settings.Load(Config("LIBRARY=/Volumes/Pictures"));
+
+        Assert.Equal(Settings.DefaultIndexPath, settings.IndexPath);
+        Assert.Equal(Path.Combine(Home, "Pictures", "Process"), settings.StagingPath);
+    }
+
+    [Fact]
+    public void Reads_staging()
+    {
+        Assert.Equal(Path.Combine(Home, "Staging"),
+            Settings.Load(Config("LIBRARY=/Volumes/Pictures\nSTAGING=~/Staging/")).StagingPath);
     }
 
     [Theory]
@@ -36,6 +46,9 @@ public sealed class SettingsTests : IDisposable
     [InlineData("LIBRARY", "expected KEY=value")]
     [InlineData("LIBRARY=/a\nFOLDER=/b", "unknown setting FOLDER")]
     [InlineData("LIBRARY=/Volumes/Pictures\nINDEX=/Volumes/Pictures/index.db", "must not be inside")]
+    [InlineData("LIBRARY=/Volumes/Pictures\nSTAGING=/Volumes/Pictures/Staging", "must not be inside each other")]
+    [InlineData("LIBRARY=/Volumes/Pictures\nSTAGING=/Volumes/Pictures", "must not be inside each other")]
+    [InlineData("LIBRARY=/Volumes/Pictures\nSTAGING=/Volumes", "must not be inside each other")]
     public void Refuses_bad_settings(string text, string message)
     {
         var error = Assert.Throws<SettingsException>(() => Settings.Load(Config(text)));
