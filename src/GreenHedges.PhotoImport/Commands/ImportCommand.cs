@@ -59,7 +59,7 @@ internal static class ImportCommand
 
         foreach (var source in sources)
         {
-            Heading(output, sources.Count == 1 ? "Pull" : $"Pull {Path.GetFileName(source)}");
+            Heading(output, sources.Count == 1 ? "Pull" : $"Pull {Path.GetFileName(Path.TrimEndingDirectorySeparator(source))}");
 
             if (PullCommand.Run(settings, source, exifTool, output, error, copied) != 0)
             {
