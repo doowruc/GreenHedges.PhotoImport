@@ -156,6 +156,50 @@ public sealed class ImportTests : StagingTestBase
     }
 
     [Fact]
+    public void Files_among_the_folders_are_left_out_as_a_glob_would_give_them()
+    {
+        Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");
+        var script = Folder.File("old-import.sh", "exiftool ..."u8.ToArray());
+
+        var (exitCode, output, error) = Run("import", Card, script);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal("", error);
+        Assert.Contains($"{script} isn't a folder: left out.", output);
+        Assert.Equal(["20240601-100000-Test Cam-(IMG_0002).JPG"], Staged());
+    }
+
+    [Fact]
+    public void Only_files_is_nothing_to_import()
+    {
+        var script = Folder.File("old-import.sh", "exiftool ..."u8.ToArray());
+
+        var (exitCode, _, error) = Run("import", script);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("No folders to import from", error);
+        Assert.False(File.Exists(Path.Combine(Folder.Path, "index.db")));
+    }
+
+    [Fact]
+    public void A_shift_with_one_folder_and_a_file_is_fine()
+    {
+        Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");
+        var script = Folder.File("old-import.sh", "exiftool ..."u8.ToArray());
+
+        Assert.Equal(0, Run("import", Card, script, "--shift", "+1").ExitCode);
+        Assert.Equal(["20240601-110000-Test Cam-(IMG_0002).JPG"], Staged());
+    }
+
+    [Fact]
+    public void Pull_from_a_file_says_it_is_not_a_folder()
+    {
+        var script = Folder.File("old-import.sh", "exiftool ..."u8.ToArray());
+
+        Assert.Contains($"{script} isn't a folder.", Run("pull", script).Error);
+    }
+
+    [Fact]
     public void The_shift_can_come_before_the_folder()
     {
         Folder.Jpeg("card/IMG_0002.JPG", Model, "-DateTimeOriginal=2024:06:01 10:00:00");
