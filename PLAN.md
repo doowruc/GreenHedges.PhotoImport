@@ -82,6 +82,26 @@ Left out of the index and of sources: sidecars and system files (`.xmp`, `.aae`,
 - **iPhone and iPad, later:** Apple's ImageCaptureCore framework lists the device's files (name, size, date) so
   that only new ones are downloaded. Worth it only if version 1's whole-device export is too slow.
 
+## iCloud Photos
+
+With **Optimise iPhone Storage** on, a phone keeps only some originals, and Image Capture can copy only those: an
+import from the phone silently misses the rest. Photos on the Mac knows every item, downloaded or not, by its
+original file name and date taken, so `photo-import photos` compares that list with the index:
+
+- **In the library:** the same original name (and kind: a HEIC filed as a JPEG counts), taken within 2 seconds.
+- **In the library, taken in another time zone:** the same, a whole number of hours apart (up to 14). The library has
+  the camera's local time; Photos converts to the Mac's time zone.
+- **Unclear:** the same name within a day otherwise; listed.
+- **Not found:** the rest, by month, with sizes. By name only, as content needs the file: something filed under another
+  name shows as not found, and `import` then finds it by content. It errs towards exporting too much, never too little.
+
+`--album <name>` puts the not-found items in a new album (never one that exists), to export with **File → Export →
+Export Unmodified Original** and `import`. It reads Photos through AppleScript (macOS asks once to let the terminal
+control Photos); making that album is the only change it can make there, and it changes nothing in the library.
+
+On a real library of 3,623 items it took 3 seconds: 1,250 in the library, 702 in another time zone, 3 unclear and 1,668
+not found (8 GB); importing their export found 184 of those already filed under other names.
+
 ## Rename and dates in detail
 
 `rename` and `shift` change files in staging only (paths elsewhere are refused). `rename` works on all of staging

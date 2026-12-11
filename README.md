@@ -28,6 +28,7 @@ work: [PLAN.md](PLAN.md).
 | `photo-import shift <±h[:mm]> <path...>` | Shifts the date taken of staged files or folders, for a camera clock left on the wrong time zone |
 | `photo-import rename [path...]` | Renames staged files to `yyyymmdd-hhmmss-model-(original).ext` and sets their file dates to the date taken |
 | `photo-import pair [path...]` | Keeps each Live Photo's video beside its picture and moves videos of their own to `Videos/` |
+| `photo-import photos [--list] [--album <name>]` | Says what the Mac's Photos library (iCloud Photos) has that the library doesn't, by month, without downloading anything; `--album` puts those items in a new album to export and import |
 
 It only ever reads the library's shares; staging is the only place it writes.
 
