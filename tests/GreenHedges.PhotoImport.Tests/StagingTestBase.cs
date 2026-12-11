@@ -30,11 +30,14 @@ public abstract class StagingTestBase : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Stands in for the Mac's Photos library in <c>photos</c>' tests.</summary>
+    protected FakePhotos Photos { get; } = new();
+
     protected (int ExitCode, string Output, string Error) Run(params string[] args)
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        var exitCode = Cli.Run(args, output, error, Config, new ExifTool("exiftool"));
+        var exitCode = Cli.Run(args, output, error, Config, new ExifTool("exiftool"), Photos);
         return (exitCode, output.ToString(), error.ToString());
     }
 

@@ -2,6 +2,7 @@ using GreenHedges.PhotoImport.Commands;
 using GreenHedges.PhotoImport.Library;
 using GreenHedges.PhotoImport.Matching;
 using GreenHedges.PhotoImport.Media;
+using GreenHedges.PhotoImport.Photos;
 
 namespace GreenHedges.PhotoImport;
 
@@ -27,6 +28,10 @@ internal static class Cli
                                   file dates to the date taken (all of staging but NoCamera/ by default)
           pair [path...]          Keep each Live Photo's video beside its picture and move other videos to
                                   Videos/ (all of staging but NoCamera/ by default)
+          photos [--list] [--album <name>]
+                                  Say what the Mac's Photos library (iCloud Photos) has that the library
+                                  doesn't, by month; --list names each one, --album puts them in a new album
+                                  to export (Export Unmodified Original) and import. Changes nothing else
 
         Settings: ~/.config/photo-import/config.env, or the file PHOTO_IMPORT_CONFIG names
         (template: config.env.example in the repository).
@@ -36,7 +41,7 @@ internal static class Cli
     /// The exit code: 0 for success or help; 1 for a missing or unknown command, bad settings or a failure.
     /// </returns>
     public static int Run(string[] args, TextWriter output, TextWriter error, string? configPath = null,
-        ExifTool? exifTool = null)
+        ExifTool? exifTool = null, IPhotosLibrary? photos = null)
     {
         if (args is [] or ["help" or "--help" or "-h"])
         {
@@ -54,6 +59,10 @@ internal static class Cli
                 case ["check", var folder, .. var options] when options is [] or ["--all"]:
                     return CheckCommand.Run(LoadSettings(), Path.GetFullPath(folder), options is ["--all"],
                         exifTool ?? ExifTool.FromEnvironment(), output, error);
+
+                case ["photos", .. var photosArgs] when ParsePhotos(photosArgs) is var (list, album):
+                    return PhotosCommand.Run(LoadSettings(), list, album, photos ?? new AppleScriptPhotos(), output,
+                        error);
 
                 case ["import", .. var importArgs] when ParseImport(importArgs) is var (sources, importShift):
                     return ImportCommand.Run(LoadSettings(), sources, importShift,
@@ -74,7 +83,7 @@ internal static class Cli
                     return PairCommand.Run(LoadSettings(), pairPaths, exifTool ?? ExifTool.FromEnvironment(), output,
                         error);
 
-                case ["import" or "index" or "check" or "pull" or "shift", ..]:
+                case ["import" or "index" or "check" or "pull" or "shift" or "photos", ..]:
                     error.WriteLine($"Wrong arguments for {args[0]}.");
                     error.WriteLine(Usage);
                     return 1;
@@ -85,7 +94,8 @@ internal static class Cli
                     return 1;
             }
         }
-        catch (Exception e) when (e is SettingsException or IndexException or IndexEmptyException or ExifToolException)
+        catch (Exception e) when (e is SettingsException or IndexException or IndexEmptyException or ExifToolException
+                                       or PhotosException)
         {
             error.WriteLine(e.Message);
             return 1;
@@ -132,5 +142,29 @@ internal static class Cli
         }
 
         return sources.Count == 0 ? null : (sources, shift);
+    }
+
+    /// <summary><c>photos</c>' options, in any order: <c>--list</c>, and <c>--album</c> with a name; null if they don't fit.</summary>
+    private static (bool List, string? Album)? ParsePhotos(ReadOnlySpan<string> args)
+    {
+        var list = false;
+        string? album = null;
+
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--list" when !list:
+                    list = true;
+                    break;
+                case "--album" when album is null && i + 1 < args.Length && args[i + 1].Trim() != "":
+                    album = args[++i].Trim();
+                    break;
+                default:
+                    return null;
+            }
+        }
+
+        return (list, album);
     }
 }
